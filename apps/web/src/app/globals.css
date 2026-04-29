@@ -1,0 +1,53 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg:          250 250 250;   /* zinc-50 */
+    --bg-elevated: 255 255 255;   /* white */
+    --bg-subtle:   244 244 245;   /* zinc-100 */
+    --border:      228 228 231;   /* zinc-200 */
+    --border-subtle: 244 244 245; /* zinc-100 */
+    --text:        24  24  27;    /* zinc-900 */
+    --text-muted:  113 113 122;   /* zinc-500 */
+    --text-faint:  161 161 170;   /* zinc-400 */
+  }
+
+  .dark {
+    --bg:          9   9   11;    /* zinc-950 */
+    --bg-elevated: 24  24  27;    /* zinc-900 */
+    --bg-subtle:   39  39  42;    /* zinc-800 */
+    --border:      39  39  42;    /* zinc-800 */
+    --border-subtle: 63 63  70;   /* zinc-700 */
+    --text:        250 250 250;   /* zinc-50 */
+    --text-muted:  161 161 170;   /* zinc-400 */
+    --text-faint:  113 113 122;   /* zinc-500 */
+  }
+
+  body {
+    background-color: rgb(var(--bg));
+    color: rgb(var(--text));
+    font-family: "Inter", system-ui, sans-serif;
+    @apply antialiased;
+  }
+
+  * {
+    border-color: rgb(var(--border));
+  }
+}
+
+@layer utilities {
+  .gradient-brand {
+    background: linear-gradient(135deg, #16a34a 0%, #22c55e 100%);
+  }
+
+  /* semantic surface helpers */
+  .bg-surface          { background-color: rgb(var(--bg)); }
+  .bg-surface-elevated { background-color: rgb(var(--bg-elevated)); }
+  .bg-surface-subtle   { background-color: rgb(var(--bg-subtle)); }
+  .border-surface      { border-color: rgb(var(--border)); }
+  .text-primary        { color: rgb(var(--text)); }
+  .text-muted          { color: rgb(var(--text-muted)); }
+  .text-faint          { color: rgb(var(--text-faint)); }
+}

@@ -1,0 +1,173 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Auth (NextAuth compatible) ───────────────────────────────────────────────
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ─── Users & Plans ────────────────────────────────────────────────────────────
+
+model User {
+  id                   String    @id @default(cuid())
+  email                String    @unique
+  name                 String?
+  image                String?
+  password             String?
+  emailVerified        DateTime?
+  plan                 PlanType  @default(FREE)
+  stripeCustomerId     String?   @unique
+  stripeSubscriptionId String?   @unique
+  stripePriceId        String?
+  stripeCurrentPeriodEnd DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  accounts             Account[]
+  sessions             Session[]
+  bots                 Bot[]
+
+  @@index([email])
+  @@index([stripeCustomerId])
+}
+
+// ─── Bots ─────────────────────────────────────────────────────────────────────
+
+model Bot {
+  id            String        @id @default(cuid())
+  name          String
+  description   String?
+  phoneNumber   String
+  status        BotStatus     @default(INACTIVE)
+  userId        String
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  aiEnabled     Boolean       @default(false)
+  aiModel       String        @default("gemini-1.5-flash")
+  aiPersonality String?       @db.Text
+  aiRules       Json?
+  aiTemperature Float         @default(0.7)
+  responses     AutoResponse[]
+  flows         Flow[]
+  conversations Conversation[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([userId])
+  @@index([phoneNumber])
+}
+
+model AutoResponse {
+  id        String   @id @default(cuid())
+  trigger   String
+  response  String   @db.Text
+  botId     String
+  bot       Bot      @relation(fields: [botId], references: [id], onDelete: Cascade)
+  isRegex   Boolean  @default(false)
+  isActive  Boolean  @default(true)
+  priority  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([botId])
+}
+
+// ─── Flows (Pro plan) ─────────────────────────────────────────────────────────
+
+model Flow {
+  id        String   @id @default(cuid())
+  name      String
+  nodes     Json
+  edges     Json
+  botId     String
+  bot       Bot      @relation(fields: [botId], references: [id], onDelete: Cascade)
+  active    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([botId])
+}
+
+// ─── Conversations ────────────────────────────────────────────────────────────
+
+model Conversation {
+  id          String    @id @default(cuid())
+  botId       String
+  bot         Bot       @relation(fields: [botId], references: [id], onDelete: Cascade)
+  contactPhone String
+  messages    Message[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([botId, contactPhone])
+  @@index([botId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           MessageRole
+  content        String       @db.Text
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId])
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum PlanType {
+  FREE
+  BASIC
+  MEDIUM
+  PRO
+}
+
+enum BotStatus {
+  ACTIVE
+  INACTIVE
+  CONNECTING
+  ERROR
+  QR_PENDING
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
